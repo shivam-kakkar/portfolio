@@ -1,7 +1,7 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 
 function toggleTheme() {
   const root = document.documentElement;
@@ -13,53 +13,65 @@ function toggleTheme() {
   }
 }
 
-const sections = ["Overview", "Experience", "Projects", "Skills"];
-
+const links = ["Work", "Lab", "About", "Contact"];
 export function Header() {
-  const [active, setActive] = useState("Overview");
+  const menu = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const update = () => {
-      const atBottom =
-        window.scrollY + window.innerHeight >=
-        document.documentElement.scrollHeight - 2;
-      const current = sections.filter((name) => {
-        const section = document.getElementById(name.toLowerCase());
-        return (
-          section &&
-          section.getBoundingClientRect().top < window.innerHeight * 0.36
-        );
-      });
-      setActive(atBottom ? "Skills" : (current.at(-1) ?? "Overview"));
-    };
-    update();
-    window.addEventListener("scroll", update);
-    window.addEventListener("resize", update);
-    return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
+    function key(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (menu.current?.open) menu.current.close();
+        else if (!document.querySelector("dialog[open]"))
+          menu.current?.showModal();
+      }
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
   }, []);
   return (
     <header>
-      <div className="wrap flex items-center justify-between">
-        <a className="logo" href="#overview" aria-label="Shivam Kakkar home">
+      <div className="wrap bar">
+        <a className="logo" href="#top" aria-label="Shivam Kakkar home">
           SK<span>.</span>
         </a>
-        <nav className="flex items-center" aria-label="Main">
-          {sections.map((name) => (
-            <a
-              key={name}
-              href={`#${name.toLowerCase()}`}
-              aria-current={active === name ? "location" : undefined}
-            >
-              {name}
+        <nav>
+          {links.map((x) => (
+            <a key={x} href={"#" + x.toLowerCase()}>
+              {x}
             </a>
           ))}
-          <button onClick={toggleTheme} aria-label="Toggle color theme">
-            <Moon size={19} />
-            <Sun size={19} />
-          </button>
         </nav>
+        <button aria-label="Switch theme" onClick={toggleTheme}>
+          <Sun size={19} />
+          <Moon size={19} />
+        </button>
+        <button
+          className="kbd"
+          aria-label="Open navigation"
+          onClick={() => menu.current?.showModal()}
+        >
+          ⌘ K
+        </button>
+        <dialog ref={menu} aria-label="Navigation">
+          <form method="dialog">
+            <button>Close ×</button>
+          </form>
+          <h3>Jump to</h3>
+          {[...links, "Résumé", "GitHub"].map((x, i) => (
+            <a
+              key={x}
+              onClick={() => menu.current?.close()}
+              href={
+                [
+                  "/Shivam-Kakkar-Resume.pdf",
+                  "https://github.com/shivam-kakkar",
+                ][i - 4] ?? "#" + x.toLowerCase()
+              }
+            >
+              {x} ↗
+            </a>
+          ))}
+        </dialog>
       </div>
     </header>
   );
